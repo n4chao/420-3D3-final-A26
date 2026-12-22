@@ -10,7 +10,7 @@
 
 
 
-#interface commune composite
+#interface commune 
 
 from abc import ABC, abstractmethod
 
@@ -18,13 +18,14 @@ class ComposantVentes(ABC):
 
     @abstractmethod
     def ventes_totales(self) -> float:
-        for v in _ventes:
-            if v["employe"] == self._nom:
-                total += v["montant"]
-                
+        pass
 
     @abstractmethod
     def nombre_transactions(self) -> int:
+        pass
+
+    @abstractmethod
+    def afficher(self, indent: int = 0) -> None:
         pass
 
 
@@ -51,18 +52,25 @@ def historique() -> list:
     return list(_ventes)
 
 
+
 # ============================================================
-# Employe
+# Employe (feuille)
 # ============================================================
 
 class Employe(ComposantVentes):
     def __init__(self, nom: str):
         self._nom = nom
 
+
     @property
     def nom(self) -> str:
         return self._nom
 
+    def ventes(self) -> list:
+        for v in _ventes:
+            if v["employe"] == self._nom:
+                return _ventes
+            
     def ventes_totales(self) -> float:
         total = 0.0
         for v in _ventes:
@@ -71,11 +79,7 @@ class Employe(ComposantVentes):
         return total
 
     def nombre_transactions(self) -> int:
-        count = 0
-        for v in _ventes:
-            if v["employe"] == self._nom:
-                count += 1
-        return count
+        return len(self._mes_ventes())
 
     def afficher(self, indent: int = 0) -> None:
         prefix = "  " * indent
@@ -83,108 +87,66 @@ class Employe(ComposantVentes):
 
 
 # ============================================================
-# Succursale
+#composite
 # ============================================================
 
-class Succursale:
+class Composite(ComposantVentes):
+    label = ""
+
     def __init__(self, nom: str):
         self._nom = nom
-        self._employes = []
+        self._enfants: list[ComposantVentes] = []
 
     @property
     def nom(self) -> str:
         return self._nom
 
-    def ajouter_employe(self, employe: Employe) -> None:
-        self._employes.append(employe)
+    def ajouter(self, composant: ComposantVentes) -> None:
+        self._enfants.append(composant)
 
     def ventes_totales(self) -> float:
-        total = 0.0
-        for e in self._employes:
-            total += e.ventes_totales()
-        return total
+        return sum((e.ventes_totales() for e in self._enfants), 0.0)
 
     def nombre_transactions(self) -> int:
-        count = 0
-        for e in self._employes:
-            count += e.nombre_transactions()
-        return count
+        return sum(e.nombre_transactions() for e in self._enfants)
 
     def afficher(self, indent: int = 0) -> None:
         prefix = "  " * indent
-        print(f"{prefix}🏬 Succursale : {self._nom} — {self.ventes_totales():.2f} $ ({self.nombre_transactions()} transactions)")
-        for e in self._employes:
+        print(f"{prefix}{self.label} {self._nom} — {self.ventes_totales():.2f} $ ({self.nombre_transactions()} transactions)")
+        for e in self._enfants:
             e.afficher(indent + 1)
+
+
+# ============================================================
+# Succursale
+# ============================================================
+
+class Succursale(Composite):
+    label = "🏬 Succursale : "
+
+    def ajouter_employe(self, employe: Employe) -> None:
+        self._enfants.append(employe)
+
 
 
 # ============================================================
 # Region
 # ============================================================
 
-class Region(ComposantVentes):
-    def __init__(self, nom: str):
-        self._nom = nom
-        self._succursales = []
-
-    @property
-    def nom(self) -> str:
-        return self._nom
-
-    def ajouter_succursale(self, succursale: Succursale) -> None:
-        self._succursales.append(succursale)
-
-    def ventes_totales(self) -> float:
-        total = 0.0
-        for s in self._succursales:
-            total += s.ventes_totales()
-        return total
-
-    def nombre_transactions(self) -> int:
-        count = 0
-        for s in self._succursales:
-            count += s.nombre_transactions()
-        return count
-
-    def afficher(self, indent: int = 0) -> None:
-        prefix = "  " * indent
-        print(f"{prefix}🗺️ Région : {self._nom} — {self.ventes_totales():.2f} $ ({self.nombre_transactions()} transactions)")
-        for s in self._succursales:
-            s.afficher(indent + 1)
-
+class Region(Composite):
+    label = "🗺️ Région : "
 
 # ============================================================
 # Compagnie
 # ============================================================
 
-class Compagnie(ComposantVentes):
-    def __init__(self, nom: str):
-        self._nom = nom
-        self._regions = []
 
-    @property
-    def nom(self) -> str:
-        return self._nom
+class Compagnie(Composite):
+    label = "🏢 Compagnie : "
 
-    def ajouter_region(self, region: Region) -> None:
-        self._regions.append(region)
+    def ajouter_region(self, region : Region) -> None:
+        self._enfants.append(region)
 
-    def ventes_totales(self) -> float:
-        total = 0.0
-        for r in self._regions:
-            total += r.ventes_totales()
-        return total
-
-    def nombre_transactions(self) -> int:
-        count = 0
-        for r in self._regions:
-            count += r.nombre_transactions()
-        return count
-
-    def afficher(self, indent: int = 0) -> None:
-        prefix = "  " * indent
-        print(f"{prefix}🏢 Compagnie : {self._nom} — {self.ventes_totales():.2f} $ ({self.nombre_transactions()} transactions)")
-        for r in self._regions:
-            r.afficher(indent + 1)
 
 
 # ============================================================
