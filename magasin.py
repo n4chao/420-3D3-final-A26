@@ -67,9 +67,7 @@ class Employe(ComposantVentes):
         return self._nom
 
     def ventes(self) -> list:
-        for v in _ventes:
-            if v["employe"] == self._nom:
-                return _ventes
+         return [v for v in RegistreVentes().historique() if v["employe"] == self._nom]
             
     def ventes_totales(self) -> float:
         total = 0.0
@@ -147,6 +145,29 @@ class Compagnie(Composite):
     def ajouter_region(self, region : Region) -> None:
         self._enfants.append(region)
 
+#singleton
+
+class RegistreVentes:
+    
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._ventes = []
+        return cls._instance
+
+    def enregistrer_vente(self, employe_nom: str, montant: float, categorie: str) -> None:
+        self._ventes.append({"employe": employe_nom, "montant": montant, "categorie": categorie})
+
+    def total_par_categorie(self) -> dict:
+        totaux = {}
+        for v in self._ventes:
+            totaux[v["categorie"]] = totaux.get(v["categorie"], 0.0) + v["montant"]
+        return totaux
+
+    def historique(self) -> list:
+        return list(self._ventes)
 
 
 # ============================================================
@@ -155,11 +176,12 @@ class Compagnie(Composite):
 
 if __name__ == "__main__":
     # Ventes
-    enregistrer_vente("Alice", 59.99, "Jeux vidéo")
-    enregistrer_vente("Alice", 24.50, "Cartes à collectionner")
-    enregistrer_vente("Bob",   89.99, "Jeux vidéo")
-    enregistrer_vente("Carol", 44.00, "Jeux de société")
-    enregistrer_vente("Carol", 12.75, "Cartes à collectionner")
+    registre = RegistreVentes()
+    registre.enregistrer_vente("Alice", 59.99, "Jeux vidéo")
+    registre.enregistrer_vente("Alice", 24.50, "Cartes à collectionner")
+    registre.enregistrer_vente("Bob",   89.99, "Jeux vidéo")
+    registre.enregistrer_vente("Carol", 44.00, "Jeux de société")
+    registre.enregistrer_vente("Carol", 12.75, "Cartes à collectionner")
 
     # Employés
     alice = Employe("Alice")
