@@ -8,6 +8,27 @@
 # ============================================================
 
 
+
+
+#interface commune composite
+
+from abc import ABC, abstractmethod
+
+class ComposantVentes(ABC):
+
+    @abstractmethod
+    def ventes_totales(self) -> float:
+        for v in _ventes:
+            if v["employe"] == self._nom:
+                total += v["montant"]
+                
+
+    @abstractmethod
+    def nombre_transactions(self) -> int:
+        pass
+
+
+
 # ============================================================
 # Registre des ventes (liste globale + fonctions libres)
 # ============================================================
@@ -34,7 +55,7 @@ def historique() -> list:
 # Employe
 # ============================================================
 
-class Employe:
+class Employe(ComposantVentes):
     def __init__(self, nom: str):
         self._nom = nom
 
@@ -100,7 +121,7 @@ class Succursale:
 # Region
 # ============================================================
 
-class Region:
+class Region(ComposantVentes):
     def __init__(self, nom: str):
         self._nom = nom
         self._succursales = []
@@ -135,7 +156,7 @@ class Region:
 # Compagnie
 # ============================================================
 
-class Compagnie:
+class Compagnie(ComposantVentes):
     def __init__(self, nom: str):
         self._nom = nom
         self._regions = []
